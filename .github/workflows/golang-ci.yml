@@ -31,7 +31,9 @@ env:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +48,9 @@ jobs:
 
   unit:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,7 +63,9 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     services:
       postgres:
         image: postgres:16-alpine
@@ -87,7 +93,9 @@ jobs:
 
   security:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 } # gitleaks varre o histórico completo
