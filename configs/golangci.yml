@@ -39,8 +39,9 @@ linters:
     # Qualidade
     - gocritic
     - gosec
-    - misspell
     - whitespace
+    # misspell NÃO está habilitado: só conhece inglês e os comentários da casa
+    # são pt-BR — falso positivo estrutural (eles→eels, presentes→presents).
   settings:
     depguard:
       rules:
@@ -61,7 +62,10 @@ linters:
       default-signifies-exhaustive: true
     gocritic:
       enabled-tags: [diagnostic, style, performance]
-      disabled-checks: [whyNoLint]
+      # hugeParam/rangeValCopy desabilitados: entities e value objects (Actor,
+      # builders imutáveis) viajam POR VALOR por decisão de design — cópias de
+      # ~100 bytes são irrelevantes no perfil das apps da casa.
+      disabled-checks: [whyNoLint, hugeParam, rangeValCopy]
     wrapcheck:
       ignore-sig-regexps:
         - httpjson\.
@@ -70,6 +74,9 @@ linters:
       # Testes têm licenças específicas: fixtures globais, mensagens diretas.
       - path: _test\.go
         linters: [gochecknoglobals, wrapcheck, forbidigo, gosec, godot]
+      # O test kit (builders/doubles) é código de teste que vive fora de _test.go.
+      - path: test/
+        linters: [gochecknoglobals, gosec]
       # CLIs imprimem para o operador por design.
       - path: cmd/
         linters: [forbidigo]
