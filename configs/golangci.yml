@@ -1,0 +1,89 @@
+# Config CENTRAL de lint Go da EFSX (golangci-lint v2).
+# Projetos consomem via `make lint` (scripts/10-code-check/golang-lint.sh).
+# O projeto NÃO copia este arquivo; supressão local de falso-positivo exige
+# comentário `//nolint:<linter> // <justificativa>` — supressão sem parágrafo é recusada em review.
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    # Corretude
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - errorlint      # errors.Is/As em vez de comparação/type-assert
+    - nilerr         # retorno nil quando err != nil
+    - bodyclose
+    - rowserrcheck
+    - sqlclosecheck
+    - noctx          # HTTP sem context é vazamento de cancelamento
+    - copyloopvar
+    - unconvert
+    - unparam
+    - exhaustive     # switch sobre enum cobre todos os casos
+    # Disciplina da casa (docs/engineering/conventions.md do projeto consumidor)
+    - depguard       # proíbe stdlib log — logrus importado como logger
+    - forbidigo      # proíbe fmt.Print* fora de cmd/
+    - gochecknoglobals
+    - gochecknoinits
+    - godot          # comentários terminam com ponto final
+    - testpackage    # testes em package _test externo
+    - paralleltest
+    - tparallel
+    - wrapcheck      # todo erro de fronteira embrulhado com contexto
+    # Qualidade
+    - gocritic
+    - gosec
+    - misspell
+    - whitespace
+  settings:
+    depguard:
+      rules:
+        main:
+          deny:
+            - pkg: "log$"
+              desc: use github.com/sirupsen/logrus importado como `logger`
+            - pkg: github.com/pkg/errors
+              desc: use fmt.Errorf com %w e as sentinelas do domínio
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: saída de texto é log estruturado (logger) ou resposta HTTP — nunca fmt.Print
+    godot:
+      scope: toplevel
+      period: true
+    exhaustive:
+      default-signifies-exhaustive: true
+    gocritic:
+      enabled-tags: [diagnostic, style, performance]
+      disabled-checks: [whyNoLint]
+    wrapcheck:
+      ignore-sig-regexps:
+        - httpjson\.
+  exclusions:
+    rules:
+      # Testes têm licenças específicas: fixtures globais, mensagens diretas.
+      - path: _test\.go
+        linters: [gochecknoglobals, wrapcheck, forbidigo, gosec, godot]
+      # CLIs imprimem para o operador por design.
+      - path: cmd/
+        linters: [forbidigo]
+      # Migrations embutidas registram-se via padrão do goose.
+      - path: database/migrations
+        linters: [gochecknoinits]
+
+formatters:
+  enable:
+    - gofumpt
+    - gci
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/EFSX)

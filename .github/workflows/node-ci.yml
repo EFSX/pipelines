@@ -1,0 +1,75 @@
+# Workflow REUTILIZÁVEL: CI Node/TS (estágios 10-code-check, 20-security, 30-tests).
+# Consumo: uses: EFSX/pipelines/.github/workflows/node-ci.yml@<SHA-de-commit>
+# Mesmas regras do golang-ci: actions pinadas em SHA; testes independentes de
+# security; os passos rodam os MESMOS scripts do `make` local.
+name: node-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: raiz do Makefile do projeto
+        type: string
+        default: "."
+      js-dir:
+        description: diretório do projeto Node relativo ao Makefile (JS_DIR)
+        type: string
+        default: "."
+      pipelines-ref:
+        description: ref deste repo a usar nos scripts/configs
+        type: string
+        default: "main"
+
+env:
+  GITLEAKS_VERSION: 8.30.1
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: EFSX/pipelines, ref: "${{ inputs.pipelines-ref }}", path: .pipelines }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.js-dir }}/package-lock.json
+      - run: make js-setup JS_DIR=${{ inputs.js-dir }}
+      - run: make js-lint JS_DIR=${{ inputs.js-dir }}
+
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: EFSX/pipelines, ref: "${{ inputs.pipelines-ref }}", path: .pipelines }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.js-dir }}/package-lock.json
+      - run: make js-setup JS_DIR=${{ inputs.js-dir }}
+      - run: make js-test JS_DIR=${{ inputs.js-dir }}
+
+  security:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ${{ inputs.working-directory }} } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 } # gitleaks varre o histórico completo
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: EFSX/pipelines, ref: "${{ inputs.pipelines-ref }}", path: .pipelines }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.js-dir }}/package-lock.json
+      - name: install gitleaks (pinned)
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o /tmp/gitleaks.tgz
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          sudo install /tmp/gitleaks /usr/local/bin/gitleaks
+      - run: make js-sast JS_DIR=${{ inputs.js-dir }}
