@@ -25,7 +25,9 @@ on:
         default: "main"
 
 env:
-  GOLANGCI_LINT_VERSION: v2.12.2
+  # Sem o "v": o prefixo entra na URL, o nome do tarball não o carrega.
+  GOLANGCI_LINT_VERSION: 2.13.1
+  GOLANGCI_LINT_SHA256_AMD64: b17bfbc9d4aaa48be7f4f1ce3240bc3d8200c870c072bacf15c26219e2cfb9cc
   GITLEAKS_VERSION: 8.30.1
 
 jobs:
@@ -43,7 +45,16 @@ jobs:
           go-version-file: ${{ inputs.working-directory }}/${{ inputs.go-dir }}/go.mod
           cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.go-dir }}/go.sum
       - name: install golangci-lint (pinned)
-        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${{ env.GOLANGCI_LINT_VERSION }}
+        # Binário OFICIAL de release, NUNCA `go install`: o goimports/gofumpt embutidos
+        # formatam pelo `go/printer` da stdlib da versão de Go que COMPILOU a ferramenta.
+        # Compilar do fonte amarra a formatação ao Go do runner (ou da máquina do dev),
+        # então o mesmo número de versão passa a formatar diferente em lugares diferentes
+        # e o gate local mente. O release é sempre o mesmo binário para todo mundo.
+        run: |
+          curl -sSfL "https://github.com/golangci/golangci-lint/releases/download/v${GOLANGCI_LINT_VERSION}/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64.tar.gz" -o /tmp/golangci-lint.tgz
+          echo "${GOLANGCI_LINT_SHA256_AMD64}  /tmp/golangci-lint.tgz" | sha256sum -c -
+          tar -xzf /tmp/golangci-lint.tgz -C /tmp
+          sudo install "/tmp/golangci-lint-${GOLANGCI_LINT_VERSION}-linux-amd64/golangci-lint" /usr/local/bin/golangci-lint
       - run: make go-lint GO_DIR=${{ inputs.go-dir }}
 
   unit:
